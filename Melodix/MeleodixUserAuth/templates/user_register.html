@@ -1,0 +1,193 @@
+{% extends "layout.html" %}
+
+{% block title %}Melodix - Register{% endblock %}
+
+{% block extra_css %}
+.register-section {
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 15px;
+}
+
+.register-card {
+    width: 100%;
+    max-width: 440px;
+    background: white;
+    border-radius: 18px;
+    padding: 40px;
+    box-shadow: 0 8px 35px rgba(2, 136, 209, 0.09);
+}
+
+.register-icon {
+    width: 65px;
+    height: 65px;
+    background: #e1f5fe;
+    color: #0288d1;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 20px;
+}
+
+.register-card .form-control {
+    padding: 13px 15px;
+    border: 1px solid #dcecf5;
+    border-radius: 9px;
+    background: #fbfdff;
+}
+
+.register-card .form-control:focus {
+    border-color: #29b6f6;
+    box-shadow: 0 0 0 3px rgba(41, 182, 246, 0.12);
+}
+
+.btn-blue {
+    background: #29b6f6;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 13px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.btn-blue:hover {
+    background: #0288d1;
+    color: white;
+}
+
+.register-links a {
+    color: #0288d1;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.register-links a:hover {
+    text-decoration: underline;
+}
+{% endblock %}
+
+{% block content %}
+
+<section class="register-section">
+    <div class="register-card">
+
+        <div class="register-icon">♫</div>
+
+        <h2 class="text-center text-blue fw-bold mb-2">Join Melodix!</h2>
+        <p class="text-center text-muted mb-4">Create an account to start your music journey.</p>
+
+        <form method="POST" name="user_register_form" id="user_register_form" action="{% url 'register_user_success' %}" autocomplete="off">
+            {% csrf_token %}
+
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                <input type="text" name="user_name" id="user_name" class="form-control" placeholder="Choose a username" required onchange="check_username(this.value)">
+                <p class="mt-1 text-danger" name="username_message" id="username_message"></p>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Email Address</label>
+                <input type="email" name="email"  id="email" class="form-control" placeholder="Enter your email" >
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Password</label>
+                <input type="password" name="password" id="password" class="form-control" placeholder="Create a password" >
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Confirm Password</label>
+                <input type="password" name="confirm_password" id="confirm_password" class="form-control" placeholder="Confirm your password" >
+            </div>
+
+            <p class="mt-1 text-danger" name="form_validation_message" id="form_validation_message"></p>
+
+            <button id="register_user_button" name="register_user_button" type="button" class="btn btn-blue w-100" style="border:1px solid black" disabled onclick="register_user_success()">Create Account</button>
+        </form>
+
+        <div class="register-links text-center mt-4">
+            <span class="text-muted">Already have an account?</span>
+            <a href="{% url 'user_login' %}">Login</a>
+        </div>
+
+    </div>
+</section>
+
+<script>
+    var username_validity_status = false;
+
+    window.onload = function (){
+        console.log("Register User");
+        document.getElementById("user_register_form").reset();
+        $("#username_message").val("");
+    }
+
+    function check_username(username){
+        var user_name = username.trim();
+        console.log(user_name);
+        if(user_name ==null|| user_name===""){
+            $("#username_message").text("Please enter valid username");
+        }else{
+            $.ajax({
+                url : "{% url 'check_username' %}",
+                type : "POST",
+                data : {
+                    username : user_name,
+                    csrfmiddlewaretoken : "{{ csrf_token }}"
+                },
+                success:function(response){
+                    console.log("username validation");
+                    $("#username_message").text(response.message);
+                    if(response.status!=false){
+                        $("#username_message").removeClass("text-danger");
+                        $("#username_message").addClass("text-success");
+                        $("#register_user_button").prop("disabled",false);
+                    }else{
+                        $("#username_message").removeClass("text-success");
+                        $("#username_message").addClass("text-danger");
+                    }
+                },
+                error:function(response){
+                    console.log("Invalid Username");
+                    $("#username_message").text(response.message);
+                }
+            });
+        }
+    }
+
+    function register_user_success(){
+        var username = $("#user_name").val();
+        var email = $("#email").val();
+        var password = $("#password").val();
+        var confirm_password = $("#confirm_password").val();
+        if(username=="" || email =="" || password =="" || confirm_password==""){
+            $("#form_validation_message").text("Please Enter Valid Details");
+            return false;
+        }else{
+            $("#form_validation_message").text("");
+            if(password!=confirm_password){
+                $("#form_validation_message").text("Password and confirm password do not match");
+                return false;
+            }else{
+                $("#user_register_form").submit();
+            }
+        }
+    }
+</script>
+{% endblock %}
